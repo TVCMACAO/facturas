@@ -214,6 +214,39 @@ def add_invoice():
 
     return render_template('invoices/form.html', form=form, title='Nueva Factura')
 
+@invoices_bp.route('/<int:id>/<token>/pdf')
+@login_required
+def generate_invoice_pdf(id, token=None):
+    """Genera el PDF de nuevo cada vez que se pide. El token va en la ruta."""
+    if not token:
+        token = request.args.get('token')
+    if not token or not validate_view_token(token, id, 'invoice'):
+        from flask import abort
+        abort(404)
+
+    invoice = ensure_company_id(id, Invoice)
+    calculate_invoice_totals(invoice)
+    db.session.commit()
+    logo_disk_path = Path(os.path.join(current_app.root_path, 'img', '1.png'))
+    logo_path = urllib.parse.urljoin('file:', urllib.request.pathname2url(str(logo_disk_path))) if logo_disk_path.exists() else None
+
+    amount_in_words = num2words(invoice.total_amount, lang='es').upper() + ' PESOS M/CTE.'
+    html = render_template('invoices/pdf_template.html', invoice=invoice, logo_path=logo_path, amount_in_words=amount_in_words)
+    pdf_bytes = weasyprint.HTML(string=html, base_url=request.url_root).write_pdf()
+
+    filename = f'fev_{invoice.invoice_number}_{datetime.date.today().strftime("%d%m%Y")}.pdf'
+    response = send_file(
+        io.BytesIO(pdf_bytes),
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=filename,
+        conditional=False,
+        max_age=0,
+    )
+    response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return response
+
+
 @invoices_bp.route('/<string:invalid_id>')
 @login_required
 def invalid_invoice_id(invalid_id):
@@ -356,33 +389,6 @@ def view_invoice(id, token=None):
         item_form.product_id.choices = []
 
     return render_template('invoices/view.html', invoice=invoice, item_form=item_form, financial_form=financial_form, title=f'Factura #{invoice.invoice_number}', view_token=view_token)
-
-@invoices_bp.route('/<int:id>/pdf')
-@login_required
-def generate_invoice_pdf(id):
-    invoice = ensure_company_id(id, Invoice)
-    calculate_invoice_totals(invoice)
-    db.session.commit()
-    logo_disk_path = Path(os.path.join(current_app.root_path, 'img', '1.png'))
-    logo_path = urllib.parse.urljoin('file:', urllib.request.pathname2url(str(logo_disk_path))) if logo_disk_path.exists() else None
-
-    # Convert total amount to words
-    amount_in_words = num2words(invoice.total_amount, lang='es').upper() + ' PESOS M/CTE.'
-
-    html = render_template('invoices/pdf_template.html', invoice=invoice, logo_path=logo_path, amount_in_words=amount_in_words)
-    
-    # Define file path
-    filename = f'fev_{invoice.invoice_number}_{datetime.date.today().strftime("%d%m%Y")}.pdf'
-    pdf_path = os.path.join(current_app.instance_path, 'temp_pdfs', filename)
-
-    # Ensure the directory exists
-    os.makedirs(os.path.dirname(pdf_path), exist_ok=True)
-
-    # Generate and save PDF
-    weasyprint.HTML(string=html, base_url=request.base_url).write_pdf(pdf_path)
-
-    # Return for download
-    return send_from_directory(os.path.join(current_app.instance_path, 'temp_pdfs'), filename, as_attachment=True)
 
 @invoices_bp.route('/<int:id>/send_email', methods=['GET', 'POST'])
 @login_required
