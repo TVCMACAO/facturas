@@ -43,25 +43,25 @@ def test_next_invoice_number_per_company(app):
         inv1 = Invoice(
             company_id=c1.id,
             client_id=cl1.id,
-            invoice_number='0120',
+            invoice_number='0200',
             date=datetime.datetime.utcnow(),
             total_amount=100.0,
         )
         inv2 = Invoice(
             company_id=c2.id,
             client_id=cl2.id,
-            invoice_number='0120',
+            invoice_number='0200',
             date=datetime.datetime.utcnow(),
             total_amount=50.0,
         )
         db.session.add_all([inv1, inv2])
         db.session.commit()
 
-        assert next_invoice_number(c1.id) == '0121'
-        assert next_invoice_number(c2.id) == '0121'
+        assert next_invoice_number(c1.id) == '0201'
+        assert next_invoice_number(c2.id) == '0201'
 
 
-def test_next_invoice_number_starts_at_118(app):
+def test_next_invoice_number_starts_at_140(app):
     from app import db
     from app.models import Company
     from app.numbering import next_invoice_number
@@ -70,7 +70,7 @@ def test_next_invoice_number_starts_at_118(app):
         company = Company(name='Nueva', active=True)
         db.session.add(company)
         db.session.commit()
-        assert next_invoice_number(company.id) == '0118'
+        assert next_invoice_number(company.id) == '0140'
 
 
 def test_next_invoice_number_ignores_null_and_non_numeric(app):
@@ -89,21 +89,21 @@ def test_next_invoice_number_ignores_null_and_non_numeric(app):
         inv1 = Invoice(
             company_id=company.id,
             client_id=client.id,
-            invoice_number='0125',
+            invoice_number='0145',
             date=datetime.datetime.utcnow(),
             total_amount=100.0,
         )
         inv2 = Invoice(
             company_id=company.id,
             client_id=client.id,
-            invoice_number='FAC-0126',
+            invoice_number='FAC-0146',
             date=datetime.datetime.utcnow(),
             total_amount=50.0,
         )
         db.session.add_all([inv1, inv2])
         db.session.commit()
 
-        assert next_invoice_number(company.id) == '0126'
+        assert next_invoice_number(company.id) == '0146'
 
 
 def test_convert_to_invoice_creates_invoice(app, client):
@@ -175,7 +175,7 @@ def test_convert_to_invoice_creates_invoice(app, client):
     with app.app_context():
         invoice = Invoice.query.filter_by(quote_id=quote_id).first()
         assert invoice is not None
-        assert invoice.invoice_number == '0118'
+        assert invoice.invoice_number == '0140'
         assert invoice.items.count() == 1
 
 
@@ -249,4 +249,4 @@ def test_convert_to_invoice_works_with_get(app, client):
     with app.app_context():
         invoice = Invoice.query.filter_by(quote_id=quote_id).first()
         assert invoice is not None
-        assert invoice.invoice_number == '0118'
+        assert invoice.invoice_number == '0140'

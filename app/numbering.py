@@ -19,9 +19,9 @@ def _max_numeric_invoice_number(company_id):
     return max_num
 
 
-def next_invoice_number(company_id, min_number=118):
+def next_invoice_number(company_id, min_number=140):
     """
-    Devuelve el siguiente número de factura para una empresa (formato 0001, mínimo 118).
+    Devuelve el siguiente número de factura para una empresa (formato 0001, mínimo 140).
     Usa el máximo numérico existente, no solo la última fila por id.
     """
     max_num = _max_numeric_invoice_number(company_id)
